@@ -5,7 +5,11 @@
 # docker build -f ./Dockerfile -t stilnica_site .
 
 # Just run Jekyll automatically (+ npx backend)
+# Linux host:
 # docker rm -f stilnica; docker run --rm --name stilnica -v $PWD:/site -p 4000:4000 -it stilnica_site
+#
+# Windows host:
+# docker rm -f stilnica; docker run --rm --name stilnica -v .:/site -p 4000:4000 -it stilnica_site
 
 # Connect to an already running container
 # docker exec -it stilnica /bin/bash
@@ -20,6 +24,13 @@ FROM ruby:2.7
 WORKDIR /site
 COPY . /site
 ENV JEKYLL_ENV=development
+RUN printf '%s\n' \
+    'deb http://archive.debian.org/debian bullseye main' \
+    'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/20260831T235959Z/ bullseye-security main' \
+    'deb http://archive.debian.org/debian bullseye-updates main' \
+    > /etc/apt/sources.list \
+    && rm -f /etc/apt/sources.list.d/* \
+    && apt-get -o Acquire::Check-Valid-Until=false update
 RUN apt update
 RUN curl -sL https://deb.nodesource.com/setup_16.x | bash -
 RUN apt-get install -y \
@@ -48,4 +59,4 @@ CMD echo "------ IP ADDRESS -----" && \
     echo "------ IP ADDRESS -----" && \
     echo && echo &&  \
     npx netlify-cms-proxy-server &  \
-    bundle exec jekyll serve --host=0.0.0.0
+    bundle exec jekyll serve --host=0.0.0.0 --force_polling --incremental
